@@ -47,7 +47,9 @@ T[43] = 1; // '+' local
 // after it, so the search may jump to the end of the run.
 function keys(s) {
   const n = s.length;
-  let out = null;
+  // Parts array + join: repeated string concatenation copies the whole
+  // prefix per match, which is quadratic on match-dense logs.
+  let parts = null;
   let last = 0;
   let pos = 0;
   let from = 0;
@@ -68,12 +70,15 @@ function keys(s) {
       from = end > at + 2 ? end : at + 2;
       continue;
     }
-    out = (out === null ? '' : out) + s.slice(last, start) + '[KEY]';
+    if (parts === null) parts = [];
+    parts.push(s.slice(last, start), '[KEY]');
     last = end;
     pos = end;
     from = end;
   }
-  return out === null ? s : out + s.slice(last);
+  if (parts === null) return s;
+  parts.push(s.slice(last));
+  return parts.join('');
 }
 
 // Pass 2: emails. For a start position, the local part must run exactly
@@ -93,7 +98,7 @@ function keys(s) {
 // the letter part then takes every consecutive letter.
 function emails(s) {
   const n = s.length;
-  let out = null;
+  let parts = null; // parts + join, as in keys()
   let last = 0;
   let pos = 0;
   let from = 0;
@@ -128,12 +133,15 @@ function emails(s) {
     }
     let end = dot + 3;
     while (end < n && (T[s.charCodeAt(end)] & 4)) end++;
-    out = (out === null ? '' : out) + s.slice(last, start) + '[EMAIL]';
+    if (parts === null) parts = [];
+    parts.push(s.slice(last, start), '[EMAIL]');
     last = end;
     pos = end;
     from = end;
   }
-  return out === null ? s : out + s.slice(last);
+  if (parts === null) return s;
+  parts.push(s.slice(last));
+  return parts.join('');
 }
 
 // Pass 3: cards. \d\d\d\d is \d{4}; the three gaps are each empty or a
